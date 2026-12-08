@@ -1,0 +1,549 @@
+{
+  "id": "drawer-organizer",
+  "name": "Drawer Organizer",
+  "version": "0.3.5",
+  "description": "Lays out tool bins on a grid inside a drawer, with clearance, flat or chamfered bottoms, and a free-cell check.",
+  "capabilities": [
+    "commands@0.2",
+    "ui@0.1",
+    "storage@0.1",
+    "forms@0.1"
+  ],
+  "runtime": {
+    "module": "drawer-organizer.wasm",
+    "data_format": 1,
+    "commands": [
+      "storage.get",
+      "storage.set",
+      "document.inspect",
+      "timeline.delete",
+      "timeline.group",
+      "solid.box",
+      "solid.shell",
+      "solid.chamfer",
+      "solid.fillet",
+      "appearance.assign",
+      "plugin.preview",
+      "inspect.measure",
+      "sketch.create",
+      "sketch.line",
+      "sketch.text",
+      "sketch.finish"
+    ],
+    "entries": [
+      {
+        "name": "open",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Drawer Organizer",
+          "description": "Opens the Drawer Organizer panel and builds the bins. The first time, it starts with an example layout.",
+          "x-solidcraft-preview": false,
+          "properties": {}
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Drawer Organizer"
+          }
+        ]
+      },
+      {
+        "name": "settings",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {}
+        }
+      },
+      {
+        "name": "setup",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Drawer settings",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-sections": "collapsible",
+          "properties": {
+            "units": {
+              "type": "string",
+              "title": "Units",
+              "default": "mm",
+              "oneOf": [
+                {
+                  "const": "mm",
+                  "title": "Millimetres"
+                },
+                {
+                  "const": "cm",
+                  "title": "Centimetres"
+                },
+                {
+                  "const": "m",
+                  "title": "Metres"
+                },
+                {
+                  "const": "in",
+                  "title": "Inches"
+                },
+                {
+                  "const": "ft",
+                  "title": "Feet"
+                }
+              ]
+            },
+            "grid_x": {
+              "type": "integer",
+              "title": "Grid across (cells)",
+              "default": 10,
+              "minimum": 1,
+              "maximum": 100,
+              "x-solidcraft-section": "Grid"
+            },
+            "grid_y": {
+              "type": "integer",
+              "title": "Grid front to back (cells)",
+              "default": 10,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "drawer_w": {
+              "type": "number",
+              "title": "Width",
+              "default": 400,
+              "minimum": 0,
+              "x-solidcraft-section": "Drawer, inside",
+              "x-solidcraft-unit-from": "units"
+            },
+            "drawer_d": {
+              "type": "number",
+              "title": "Depth",
+              "default": 500,
+              "minimum": 0,
+              "x-solidcraft-unit-from": "units"
+            },
+            "drawer_h": {
+              "type": "number",
+              "title": "Height",
+              "default": 75,
+              "minimum": 0,
+              "x-solidcraft-unit-from": "units"
+            },
+            "clearance": {
+              "type": "number",
+              "title": "Clearance per side",
+              "default": 0.5,
+              "minimum": 0,
+              "x-solidcraft-section": "Bins",
+              "x-solidcraft-unit-from": "units"
+            },
+            "top_gap": {
+              "type": "number",
+              "title": "Gap above bins",
+              "default": 3,
+              "minimum": 0,
+              "x-solidcraft-unit-from": "units"
+            },
+            "wall": {
+              "type": "number",
+              "title": "Wall thickness",
+              "default": 1.6,
+              "minimum": 0,
+              "x-solidcraft-unit-from": "units"
+            },
+            "floor": {
+              "type": "number",
+              "title": "Base (floor) thickness",
+              "default": 1.6,
+              "minimum": 0,
+              "x-solidcraft-unit-from": "units"
+            },
+            "corner_r": {
+              "type": "number",
+              "title": "Outside corner radius",
+              "default": 2,
+              "minimum": 0,
+              "x-solidcraft-unit-from": "units"
+            },
+            "show_drawer": {
+              "type": "boolean",
+              "title": "Show the drawer",
+              "default": true,
+              "x-solidcraft-section": "Display"
+            },
+            "show_free": {
+              "type": "boolean",
+              "title": "Show free cells (red tiles)",
+              "default": true
+            },
+            "show_grid": {
+              "type": "boolean",
+              "title": "Show grid and coordinates",
+              "default": true
+            },
+            "auto_arrange": {
+              "type": "boolean",
+              "title": "Rearrange other bins automatically",
+              "default": true
+            },
+            "material": {
+              "type": "string",
+              "title": "Material",
+              "default": "PLA",
+              "enum": [
+                "PLA",
+                "PETG",
+                "ABS",
+                "ASA",
+                "TPU"
+              ],
+              "x-solidcraft-section": "Filament estimate"
+            },
+            "filament_d": {
+              "type": "number",
+              "title": "Filament diameter (mm)",
+              "default": 1.75,
+              "minimum": 1,
+              "maximum": 3.5
+            },
+            "price_kg": {
+              "type": "number",
+              "title": "Filament price per kg",
+              "default": 20,
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "currency": {
+              "type": "string",
+              "title": "Currency symbol",
+              "default": "$",
+              "maxLength": 4
+            }
+          }
+        },
+        "model_group": false
+      },
+      {
+        "name": "edit-bin",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {}
+        }
+      },
+      {
+        "name": "bin",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Bin",
+          "additionalProperties": true,
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "units": {
+              "type": "string",
+              "title": "Units",
+              "default": "mm",
+              "oneOf": [
+                {
+                  "const": "mm",
+                  "title": "Millimetres"
+                },
+                {
+                  "const": "cm",
+                  "title": "Centimetres"
+                },
+                {
+                  "const": "m",
+                  "title": "Metres"
+                },
+                {
+                  "const": "in",
+                  "title": "Inches"
+                },
+                {
+                  "const": "ft",
+                  "title": "Feet"
+                }
+              ]
+            },
+            "w": {
+              "type": "integer",
+              "title": "Width (cells)",
+              "default": 1,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "d": {
+              "type": "integer",
+              "title": "Depth (cells)",
+              "default": 1,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "x": {
+              "type": "integer",
+              "title": "Column (0 = left)",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 99
+            },
+            "y": {
+              "type": "integer",
+              "title": "Row (0 = front)",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 99
+            },
+            "scoop": {
+              "type": "number",
+              "title": "Scoop, inside bottom chamfer (0 = flat)",
+              "default": 0,
+              "minimum": 0,
+              "x-solidcraft-unit-from": "units"
+            }
+          }
+        },
+        "model_group": false
+      },
+      {
+        "name": "add",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {}
+        }
+      },
+      {
+        "name": "remove",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {}
+        }
+      },
+      {
+        "name": "rebuild",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Rebuild drawer bins",
+          "x-solidcraft-preview": false,
+          "properties": {}
+        },
+        "model_group": false
+      },
+      {
+        "name": "pack",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {}
+        }
+      },
+      {
+        "name": "clear",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {}
+        }
+      },
+      {
+        "name": "refresh",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {}
+        }
+      }
+    ],
+    "ui": {
+      "ui_version": 1,
+      "panels": [
+        {
+          "id": "organizer",
+          "title": "Drawer Organizer",
+          "zones": [
+            "right",
+            "left"
+          ],
+          "layout": {
+            "root": 0,
+            "nodes": [
+              {
+                "widget": {
+                  "group": [
+                    1,
+                    2,
+                    3
+                  ]
+                }
+              },
+              {
+                "widget": {
+                  "toolbar": [
+                    {
+                      "label": "Drawer settings",
+                      "icon": null,
+                      "entry": "settings"
+                    },
+                    {
+                      "label": "Add bin",
+                      "icon": null,
+                      "entry": "add"
+                    },
+                    {
+                      "label": "Edit bin",
+                      "icon": null,
+                      "entry": "edit-bin"
+                    },
+                    {
+                      "label": "Remove bin",
+                      "icon": null,
+                      "entry": "remove"
+                    },
+                    {
+                      "label": "Auto-arrange",
+                      "icon": null,
+                      "entry": "pack"
+                    },
+                    {
+                      "label": "Clear all",
+                      "icon": null,
+                      "entry": "clear"
+                    },
+                    {
+                      "label": "Refresh",
+                      "icon": null,
+                      "entry": "refresh"
+                    }
+                  ]
+                }
+              },
+              {
+                "widget": {
+                  "form": {
+                    "bind": "/summary",
+                    "fields": [
+                      {
+                        "key": "status",
+                        "label": "Status",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      },
+                      {
+                        "key": "filament",
+                        "label": "Filament, all bins",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      },
+                      {
+                        "key": "cells",
+                        "label": "Cells",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      },
+                      {
+                        "key": "bin_h",
+                        "label": "Inside height",
+                        "kind": "length",
+                        "choices": [],
+                        "on_change": null
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "table": {
+                    "bind": "/bins",
+                    "row_id": "id",
+                    "columns": [
+                      {
+                        "key": "id",
+                        "label": "Bin",
+                        "unit": null
+                      },
+                      {
+                        "key": "w",
+                        "label": "W",
+                        "unit": null
+                      },
+                      {
+                        "key": "d",
+                        "label": "D",
+                        "unit": null
+                      },
+                      {
+                        "key": "x",
+                        "label": "Col",
+                        "unit": null
+                      },
+                      {
+                        "key": "y",
+                        "label": "Row",
+                        "unit": null
+                      },
+                      {
+                        "key": "size_w",
+                        "label": "In W",
+                        "unit": "length"
+                      },
+                      {
+                        "key": "size_d",
+                        "label": "In D",
+                        "unit": "length"
+                      },
+                      {
+                        "key": "scoop",
+                        "label": "Scoop",
+                        "unit": "length"
+                      },
+                      {
+                        "key": "grams",
+                        "label": "g",
+                        "unit": null
+                      },
+                      {
+                        "key": "cost",
+                        "label": "Cost",
+                        "unit": null
+                      },
+                      {
+                        "key": "status",
+                        "label": "Status",
+                        "unit": null
+                      }
+                    ],
+                    "select": "single",
+                    "on_select": null,
+                    "on_edit": "edit-bin"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "workspaces": []
+    },
+    "limits": {
+      "fuel": 50000000000,
+      "memory_mib": 64,
+      "deadline_ms": 30000
+    }
+  }
+}
